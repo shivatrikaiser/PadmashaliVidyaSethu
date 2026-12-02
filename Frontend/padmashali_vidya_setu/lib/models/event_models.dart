@@ -19,6 +19,7 @@ class MemberEvent {
     required this.isRegistrationOpen,
     required this.groups,
     this.registration,
+    this.quiz,
   });
 
   final int eventId;
@@ -39,6 +40,9 @@ class MemberEvent {
   final bool isRegistrationOpen;
   final List<EventGroupOption> groups;
   final MyEventRegistration? registration;
+
+  /// Quiz events (powered by IQ Explore) only.
+  final MemberQuiz? quiz;
 
   bool get isRegistered => registration != null;
 
@@ -62,6 +66,7 @@ class MemberEvent {
       isRegistrationOpen: m['isRegistrationOpen']! as bool,
       groups: (m['groups']! as List<Object?>).map(EventGroupOption.fromJson).toList(growable: false),
       registration: m['registration'] == null ? null : MyEventRegistration.fromJson(m['registration']),
+      quiz: m['quiz'] == null ? null : MemberQuiz.fromJson(m['quiz']),
     );
   }
 
@@ -77,6 +82,7 @@ class EventGroupOption {
     required this.maxAge,
     this.gender,
     required this.isFull,
+    this.hasQuiz = false,
   });
 
   final int id;
@@ -88,6 +94,9 @@ class EventGroupOption {
   final String? gender;
   final bool isFull;
 
+  /// Quiz events: the group's quiz is set up, so its members can play.
+  final bool hasQuiz;
+
   factory EventGroupOption.fromJson(Object? json) {
     final m = json! as Json;
     return EventGroupOption(
@@ -97,6 +106,7 @@ class EventGroupOption {
       maxAge: m['maxAge']! as int,
       gender: m['gender'] as String?,
       isFull: m['isFull']! as bool,
+      hasQuiz: m['hasQuiz'] as bool? ?? false,
     );
   }
 }
@@ -149,5 +159,55 @@ class EventRegistrationResult {
       memberName: m['memberName']! as String,
       groups: (m['groups']! as List<Object?>).cast<String>(),
     );
+  }
+}
+
+/// When registered members play the quiz: everyone at the same time on the event date, from [startTime] to [endTime]
+/// (India time, "HH:mm:ss").
+class MemberQuiz {
+  const MemberQuiz({required this.startTime, required this.endTime, required this.status, this.playsAsMobile});
+
+  final String startTime;
+  final String endTime;
+
+  /// Upcoming, Live or Ended.
+  final String status;
+
+  /// The (masked) mobile number the member plays with, once they have played.
+  final String? playsAsMobile;
+
+  bool get isLive => status == 'Live';
+  bool get isUpcoming => status == 'Upcoming';
+
+  /// "10:00 AM" from "10:00:00".
+  static String formatTime(String time) {
+    final parts = time.split(':');
+    final hour = int.parse(parts[0]);
+    final minute = parts.length > 1 ? parts[1].padLeft(2, '0') : '00';
+    final h12 = hour % 12 == 0 ? 12 : hour % 12;
+    return '$h12:$minute ${hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  factory MemberQuiz.fromJson(Object? json) {
+    final m = json! as Json;
+    return MemberQuiz(
+      startTime: m['startTime']! as String,
+      endTime: m['endTime']! as String,
+      status: m['status']! as String,
+      playsAsMobile: m['playsAsMobile'] as String?,
+    );
+  }
+}
+
+/// Open [playUrl] straight away: it signs the member in to the quiz once and soon expires.
+class QuizSession {
+  const QuizSession({required this.playUrl, required this.playsAsMobile});
+
+  final String playUrl;
+  final String playsAsMobile;
+
+  factory QuizSession.fromJson(Object? json) {
+    final m = json! as Json;
+    return QuizSession(playUrl: m['playUrl']! as String, playsAsMobile: m['playsAsMobile']! as String);
   }
 }

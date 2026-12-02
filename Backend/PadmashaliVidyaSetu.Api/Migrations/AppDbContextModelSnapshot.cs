@@ -544,6 +544,11 @@ namespace PadmashaliVidyaSetu.Api.Migrations
                     b.Property<bool>("IsPublished")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsQuiz")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false, "PVS_DF_Events_IsQuiz");
+
                     b.Property<int>("LastRegistrationNumber")
                         .HasColumnType("int");
 
@@ -556,6 +561,12 @@ namespace PadmashaliVidyaSetu.Api.Migrations
 
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2(3)");
+
+                    b.Property<TimeOnly?>("QuizEndTime")
+                        .HasColumnType("time(0)");
+
+                    b.Property<TimeOnly?>("QuizStartTime")
+                        .HasColumnType("time(0)");
 
                     b.Property<DateOnly>("RegistrationClosesDate")
                         .HasColumnType("date");
@@ -592,6 +603,9 @@ namespace PadmashaliVidyaSetu.Api.Migrations
 
                             t.HasCheckConstraint("CK_Events_MaxGroupsPerMember", "[MaxGroupsPerMember] BETWEEN 1 AND 50")
                                 .HasName("PVS_CK_Events_MaxGroupsPerMember");
+
+                            t.HasCheckConstraint("CK_Events_QuizTimes", "([IsQuiz] = 0 AND [QuizStartTime] IS NULL AND [QuizEndTime] IS NULL) OR ([IsQuiz] = 1 AND [QuizStartTime] < [QuizEndTime])")
+                                .HasName("PVS_CK_Events_QuizTimes");
 
                             t.HasCheckConstraint("CK_Events_RegistrationDates", "[RegistrationOpensDate] <= [RegistrationClosesDate]")
                                 .HasName("PVS_CK_Events_RegistrationDates");
@@ -649,6 +663,11 @@ namespace PadmashaliVidyaSetu.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("QuizContestCode")
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
 
                     b.HasKey("EventGroupId")
                         .HasName("PVS_PK_EventGroups");
@@ -755,6 +774,69 @@ namespace PadmashaliVidyaSetu.Api.Migrations
                         .HasDatabaseName("PVS_IX_EventRegistrationGroups_EventGroupId");
 
                     b.ToTable("PVS_EventRegistrationGroups", (string)null);
+                });
+
+            modelBuilder.Entity("PadmashaliVidyaSetu.Api.Entities.Events.IqExploreLink", b =>
+                {
+                    b.Property<string>("RegistrationId")
+                        .HasMaxLength(11)
+                        .IsUnicode(false)
+                        .HasColumnType("char(11)")
+                        .IsFixedLength();
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()", "PVS_DF_IqExploreLinks_CreatedDate");
+
+                    b.Property<bool>("CreatedInIqExplore")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("IqExploreUserCode")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<int>("IqExploreUserId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true, "PVS_DF_IqExploreLinks_IsActive");
+
+                    b.Property<DateTime>("LinkedDate")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("MobileNumber")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("RegistrationId")
+                        .HasName("PVS_PK_IqExploreLinks");
+
+                    b.HasIndex("IqExploreUserId")
+                        .IsUnique()
+                        .HasDatabaseName("PVS_IX_IqExploreLinks_IqExploreUserId");
+
+                    b.HasIndex("MobileNumber")
+                        .IsUnique()
+                        .HasDatabaseName("PVS_IX_IqExploreLinks_MobileNumber");
+
+                    b.ToTable("PVS_IqExploreLinks", (string)null);
                 });
 
             modelBuilder.Entity("PadmashaliVidyaSetu.Api.Entities.Locations.City", b =>
@@ -7007,6 +7089,82 @@ namespace PadmashaliVidyaSetu.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PadmashaliVidyaSetu.Api.Entities.Settings.Announcement", b =>
+                {
+                    b.Property<int>("AnnouncementId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AnnouncementId"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()", "PVS_DF_Announcements_CreatedDate");
+
+                    b.Property<DateOnly?>("ExpiryDate")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true, "PVS_DF_Announcements_IsActive");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("LinkUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateOnly>("PublishDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("AnnouncementId")
+                        .HasName("PVS_PK_Announcements");
+
+                    b.HasIndex("Kind", "IsActive", "PublishDate")
+                        .HasDatabaseName("PVS_IX_Announcements_Kind_IsActive_PublishDate");
+
+                    b.ToTable("PVS_Announcements", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Announcements_Dates", "[ExpiryDate] IS NULL OR [ExpiryDate] >= [PublishDate]")
+                                .HasName("PVS_CK_Announcements_Dates");
+
+                            t.HasCheckConstraint("CK_Announcements_Kind", "([Kind] = 'announcement' AND [Category] IS NULL) OR ([Kind] = 'opportunity' AND [Category] IN ('scholarship', 'training', 'job', 'other'))")
+                                .HasName("PVS_CK_Announcements_Kind");
+                        });
+                });
+
             modelBuilder.Entity("PadmashaliVidyaSetu.Api.Entities.Settings.AppBranding", b =>
                 {
                     b.Property<int>("AppBrandingId")
@@ -7328,6 +7486,18 @@ namespace PadmashaliVidyaSetu.Api.Migrations
                     b.Navigation("EventGroup");
 
                     b.Navigation("EventRegistration");
+                });
+
+            modelBuilder.Entity("PadmashaliVidyaSetu.Api.Entities.Events.IqExploreLink", b =>
+                {
+                    b.HasOne("PadmashaliVidyaSetu.Api.Entities.Members.Member", "Member")
+                        .WithOne()
+                        .HasForeignKey("PadmashaliVidyaSetu.Api.Entities.Events.IqExploreLink", "RegistrationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("PVS_FK_IqExploreLinks_Members_RegistrationId");
+
+                    b.Navigation("Member");
                 });
 
             modelBuilder.Entity("PadmashaliVidyaSetu.Api.Entities.Locations.City", b =>

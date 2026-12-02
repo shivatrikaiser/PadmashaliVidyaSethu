@@ -7,6 +7,7 @@ using PadmashaliVidyaSetu.Api.Entities.Compliance;
 using PadmashaliVidyaSetu.Api.Entities.Events;
 using PadmashaliVidyaSetu.Api.Logging;
 using PadmashaliVidyaSetu.Api.Services.Admin;
+using PadmashaliVidyaSetu.Api.Services.Quiz;
 
 namespace PadmashaliVidyaSetu.Api.Services.Events;
 
@@ -17,10 +18,11 @@ public interface IAdminEventService
     Task<AdminEventDto> SaveAsync(int? id, SaveEventRequest request, CancellationToken ct);
     Task<IReadOnlyList<AdminEventRegistrationDto>> RegistrationsAsync(int id, CancellationToken ct);
     Task<(byte[] Csv, string Code)> ExportRegistrationsCsvAsync(int id, CancellationToken ct);
+    Task<IReadOnlyList<AdminQuizContestResultsDto>> QuizResultsAsync(int id, CancellationToken ct);
 }
 
 /// <summary>Events and their age / gender groups (admin portal), and the registrations received.</summary>
-public sealed class AdminEventService(AppDbContext db, IAuditLogger audit) : IAdminEventService
+public sealed class AdminEventService(AppDbContext db, IAuditLogger audit, IIqExploreClient iqExplore) : IAdminEventService
 {
     public const int MaxGroups = 50;
 
@@ -29,7 +31,7 @@ public sealed class AdminEventService(AppDbContext db, IAuditLogger audit) : IAd
             .OrderByDescending(e => e.EventDate).ThenBy(e => e.Title)
             .Select(e => new AdminEventRowDto(e.EventId, e.Code, e.Title, e.EventDate, e.RegistrationOpensDate,
                 e.RegistrationClosesDate, e.IsPublished, e.IsActive, e.Groups.Count(g => g.IsActive),
-                db.EventRegistrations.Count(r => r.EventId == e.EventId && r.IsActive)))
+                db.EventRegistrations.Count(r => r.EventId == e.EventId && r.IsActive), e.IsQuiz))
             .ToListAsync(ct);
 
     public async Task<AdminEventDto> GetAsync(int id, CancellationToken ct)
@@ -49,8 +51,8 @@ public sealed class AdminEventService(AppDbContext db, IAuditLogger audit) : IAd
         return new AdminEventDto(e.EventId, e.Code, e.Title, e.Description, e.Venue, e.EventDate, e.AgeAsOnDate,
             e.RegistrationOpensDate, e.RegistrationClosesDate, e.MaxGroupsPerMember, e.IsPublished, e.IsActive, total,
             e.Groups.Select(g => new AdminEventGroupDto(g.EventGroupId, g.Name, g.MinAge, g.MaxAge, g.GenderId, g.Gender?.Name,
-                g.Capacity, perGroup.GetValueOrDefault(g.EventGroupId))).ToList(),
-            e.ModifiedDate ?? e.CreatedDate, e.ModifiedBy ?? e.CreatedBy);
+                g.Capacity, perGroup.GetValueOrDefault(g.EventGroupId), g.QuizContestCode)).ToList(),
+            e.ModifiedDate ?? e.CreatedDate, e.ModifiedBy ?? e.CreatedBy, e.IsQuiz, e.QuizStartTime, e.QuizEndTime);
     }
 
     /// <summary>Adds (<paramref name="id"/> null) or updates an event; the groups in the request replace its groups.</summary>
@@ -91,6 +93,14 @@ public sealed class AdminEventService(AppDbContext db, IAuditLogger audit) : IAd
             else if (g.MinAge > g.MaxAge) errors.Add(new(field + ".maxAge", "Max age must be at least the min age."));
             if (g.GenderId is { } genderId && !genderIds.Contains(genderId)) errors.Add(new(field + ".genderId", "Choose a gender from the list."));
             if (g.Capacity is < 1 or > 100_000) errors.Add(new(field + ".capacity", "Leave empty for no limit, or enter at least 1."));
+            if (request.IsQuiz && !IsContestCode(g.QuizContestCode.Tidy()))
+                errors.Add(new(field + ".quizContestCode", $"Enter the IQ Explore contest code (letters, digits, - or _, at most {EventGroup.MaxContestCodeLength})."));
+        }
+        if (request.IsQuiz)
+        {
+            if (request.QuizStartTime is null) errors.Add(new("quizStartTime", "Enter the time the quiz starts."));
+            if (request.QuizEndTime is null) errors.Add(new("quizEndTime", "Enter the last time members can start."));
+            else if (request.QuizStartTime >= request.QuizEndTime) errors.Add(new("quizEndTime", "Must be after the start time."));
         }
         if (groups.Where(g => g.Id is not null).GroupBy(g => g.Id).Any(x => x.Count() > 1))
             errors.Add(new("groups", "A group appears twice."));
@@ -98,6 +108,7 @@ public sealed class AdminEventService(AppDbContext db, IAuditLogger audit) : IAd
 
         if (await db.Events.AnyAsync(e => e.Code == code && e.EventId != id, ct))
             throw new RequestValidationException("code", "Another event already uses this code.");
+        if (request is { IsQuiz: true, IsPublished: true, IsActive: true }) await CheckContestsAsync(request, groups, ct);
 
         Event ev;
         if (id is null)
@@ -124,6 +135,9 @@ public sealed class AdminEventService(AppDbContext db, IAuditLogger audit) : IAd
         ev.MaxGroupsPerMember = request.MaxGroupsPerMember;
         ev.IsPublished = request.IsPublished;
         ev.IsActive = request.IsActive;
+        ev.IsQuiz = request.IsQuiz;
+        ev.QuizStartTime = request.IsQuiz ? request.QuizStartTime : null;
+        ev.QuizEndTime = request.IsQuiz ? request.QuizEndTime : null;
         await SyncGroupsAsync(ev, groups, ct);
 
         audit.Add(AuditActions.EventSaved, "Event", id?.ToString(),
@@ -168,6 +182,7 @@ public sealed class AdminEventService(AppDbContext db, IAuditLogger audit) : IAd
             group.MaxAge = request.MaxAge!.Value;
             group.GenderId = request.GenderId;
             group.Capacity = request.Capacity;
+            group.QuizContestCode = ev.IsQuiz ? request.QuizContestCode.Tidy() : null;
             group.DisplayOrder = i;
         }
     }
@@ -213,6 +228,106 @@ public sealed class AdminEventService(AppDbContext db, IAuditLogger audit) : IAd
         await db.SaveChangesAsync(ct);
         // UTF-8 with BOM so Excel shows Kannada names correctly.
         return ([.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(csv.ToString())], code);
+    }
+
+    private static bool IsContestCode(string code) =>
+        code.Length is >= 1 and <= EventGroup.MaxContestCodeLength
+        && code.All(c => c is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '0' and <= '9' or '-' or '_');
+
+    /// <summary>
+    /// Before a quiz is published: every group's contest exists in IQ Explore and starts on the event date at the quiz
+    /// start time (the same moment for everyone), and members cannot start after the contest ends.
+    /// </summary>
+    private async Task CheckContestsAsync(SaveEventRequest request, IReadOnlyList<SaveEventGroupRequest> groups, CancellationToken ct)
+    {
+        if (!iqExplore.IsConfigured)
+            throw new RequestValidationException("isQuiz", "Quizzes are not set up on this server yet (IQ Explore settings), so a quiz cannot be published.");
+
+        var errors = new List<ApiError>();
+        var checkedCodes = new Dictionary<string, IqExploreContest?>(StringComparer.OrdinalIgnoreCase);
+        var starts = request.EventDate!.Value.ToDateTime(request.QuizStartTime!.Value);
+        var lastStart = request.EventDate!.Value.ToDateTime(request.QuizEndTime!.Value);
+        for (var i = 0; i < groups.Count; i++)
+        {
+            var code = groups[i].QuizContestCode.Tidy();
+            var field = $"groups[{i}].quizContestCode";
+            if (!checkedCodes.TryGetValue(code, out var contest))
+            {
+                try
+                {
+                    contest = await iqExplore.GetContestAsync(code, ct);
+                }
+                catch (Exception e) when (e is IqExploreException or IqExploreUnavailableException)
+                {
+                    throw new ServiceUnavailableException("IQ Explore could not be reached to check the contest codes. Please try again.");
+                }
+                checkedCodes[code] = contest;
+            }
+
+            if (contest is null)
+                errors.Add(new(field, "IQ Explore has no contest with this code."));
+            else if (contest.StartsAt.InIndia() != starts)
+                errors.Add(new(field, $"This contest starts at {contest.StartsAt.InIndia():dd-MM-yyyy h:mm tt} in IQ Explore. Use the same date and start time here (or change the contest)."));
+            else if (lastStart > contest.EndsAt.InIndia())
+                errors.Add(new(field, $"This contest ends at {contest.EndsAt.InIndia():h:mm tt} in IQ Explore, before the last start time here."));
+        }
+        if (errors.Count > 0) throw new RequestValidationException(errors);
+    }
+
+    /// <summary>
+    /// The scores IQ Explore keeps for each quiz group (contest), with the PVS members and their event registration
+    /// numbers. A contest whose results cannot be read (not ended yet, IQ Explore unreachable) says why.
+    /// </summary>
+    public async Task<IReadOnlyList<AdminQuizContestResultsDto>> QuizResultsAsync(int id, CancellationToken ct)
+    {
+        var ev = await db.Events.AsNoTracking()
+            .Include(e => e.Groups.Where(g => g.IsActive).OrderBy(g => g.DisplayOrder))
+            .SingleOrDefaultAsync(e => e.EventId == id, ct)
+            ?? throw new NotFoundException("This event no longer exists.");
+        if (!ev.IsQuiz) throw new BusinessRuleException("This event is not a quiz.");
+
+        var registrations = await db.EventRegistrations.AsNoTracking()
+            .Where(r => r.EventId == id)
+            .Select(r => new { r.RegistrationId, r.RegistrationNumber, r.Member.FullName })
+            .ToDictionaryAsync(r => r.RegistrationId, ct);
+
+        var result = new List<AdminQuizContestResultsDto>();
+        foreach (var g in ev.Groups.Where(g => !string.IsNullOrEmpty(g.QuizContestCode)))
+        {
+            var code = g.QuizContestCode!;
+            if (!iqExplore.IsConfigured)
+            {
+                result.Add(new(g.Name, code, null, "IQ Explore is not set up on this server.", []));
+                continue;
+            }
+            try
+            {
+                var scores = await iqExplore.GetResultsAsync(code, ct);
+                var rows = scores.Results
+                    .OrderBy(r => r.Rank ?? int.MaxValue).ThenByDescending(r => r.Score).ThenBy(r => r.TimeTakenSeconds)
+                    .Select(r =>
+                    {
+                        var reg = registrations.GetValueOrDefault(r.PvsReferenceId);
+                        return new AdminQuizResultDto(r.Rank, reg?.RegistrationNumber, r.PvsReferenceId, reg?.FullName ?? "",
+                            r.Score, r.MaxScore, r.CorrectAnswers, r.TotalQuestions, r.TimeTakenSeconds, r.SubmittedAt);
+                    })
+                    .ToList();
+                result.Add(new(g.Name, code, scores.Status, null, rows));
+            }
+            catch (IqExploreException e) when (e.Code == IqExploreErrorCodes.ResultsNotReady)
+            {
+                result.Add(new(g.Name, code, null, "Results are available after the contest ends.", []));
+            }
+            catch (IqExploreException e) when (e.Code == IqExploreErrorCodes.ContestNotFound)
+            {
+                result.Add(new(g.Name, code, null, "IQ Explore has no contest with this code.", []));
+            }
+            catch (Exception e) when (e is IqExploreException or IqExploreUnavailableException)
+            {
+                result.Add(new(g.Name, code, null, "IQ Explore could not be reached. Please try again.", []));
+            }
+        }
+        return result;
     }
 
     private static string? Text(string? value, string field, int max, List<ApiError> errors)

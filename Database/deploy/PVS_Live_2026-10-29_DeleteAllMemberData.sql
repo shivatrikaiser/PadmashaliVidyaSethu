@@ -1,4 +1,4 @@
-/*
+﻿/*
 ================================================================================================================
   Padmashali Vidya Setu (PVS) - DELETE ALL MEMBER DATA (end of UAT), 29 Oct 2026
   Removes every member registered in the PVS app so far, so the app starts empty for the real launch.
@@ -14,6 +14,10 @@
     * All PVS_PhoneVerificationChallenges (verification codes; they hold mobile numbers and email addresses).
     * Event registrations (PVS_EventRegistrations, PVS_EventRegistrationGroups), once the 20 Nov 2026 events update
       is installed. The events and their groups are kept.
+    * Quiz links (PVS_IqExploreLinks: which IQ Explore user each member plays as), once the 22 Nov 2026 quiz
+      update is installed. IQ Explore keeps its users and their PVS Quiz scores: if quizzes were played, ask
+      IQ Explore to release ("unlink") the PVS IDs BEFORE running this, because member IDs start again at
+      PVS-xx-0001 and a new member must not be matched to an old member's IQ Explore user.
 
   WHAT IT RESETS
     * PVS_TempleRegistrationSequences: every temple starts again at 0001 (the next member is PVS-xx-0001).
@@ -72,6 +76,10 @@ PRINT CONCAT('Members to delete: ', @Members, '   member logins to delete: ', @M
 
 -- 1. Everything entered for members (children first; most also cascade, deleted explicitly to report counts).
 --    Event registrations exist only after the 20 Nov 2026 events update (dynamic SQL, so this compiles without them).
+IF OBJECT_ID(N'dbo.PVS_IqExploreLinks') IS NOT NULL
+BEGIN
+    EXEC (N'DELETE FROM dbo.PVS_IqExploreLinks;');          PRINT CONCAT('  PVS_IqExploreLinks            ', @@ROWCOUNT);
+END;
 IF OBJECT_ID(N'dbo.PVS_EventRegistrations') IS NOT NULL
 BEGIN
     EXEC (N'DELETE FROM dbo.PVS_EventRegistrationGroups;'); PRINT CONCAT('  PVS_EventRegistrationGroups   ', @@ROWCOUNT);

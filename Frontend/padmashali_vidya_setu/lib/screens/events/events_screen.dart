@@ -108,6 +108,8 @@ class EventCard extends StatelessWidget {
               const SizedBox(height: 6),
               _IconLine(icon: Icons.event_outlined, text: eventDateFormat.format(event.eventDate)),
               if (event.venue != null) _IconLine(icon: Icons.place_outlined, text: event.venue!),
+              if (event.quiz case final quiz?)
+                _IconLine(icon: Icons.quiz_outlined, text: context.l10n.eventQuizChip(MemberQuiz.formatTime(quiz.startTime))),
               const SizedBox(height: 10),
               EventStatusChip(event: event),
             ],

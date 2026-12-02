@@ -73,6 +73,7 @@ public class AppDbContext(
     public DbSet<EventGroup> EventGroups => Set<EventGroup>();
     public DbSet<EventRegistration> EventRegistrations => Set<EventRegistration>();
     public DbSet<EventRegistrationGroup> EventRegistrationGroups => Set<EventRegistrationGroup>();
+    public DbSet<IqExploreLink> IqExploreLinks => Set<IqExploreLink>();
 
     // Compliance
     public DbSet<ConsentRecord> ConsentRecords => Set<ConsentRecord>();
@@ -83,6 +84,7 @@ public class AppDbContext(
     public DbSet<FooterSponsor> FooterSponsors => Set<FooterSponsor>();
     public DbSet<AppVersion> AppVersions => Set<AppVersion>();
     public DbSet<PushNotification> PushNotifications => Set<PushNotification>();
+    public DbSet<Announcement> Announcements => Set<Announcement>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -63,6 +63,11 @@ table.groups td input.age {
   width: 90px;
 }
 
+table.groups td input.contest {
+  min-width: 0;
+  width: 150px;
+}
+
 label.check {
   display: flex;
   align-items: center;

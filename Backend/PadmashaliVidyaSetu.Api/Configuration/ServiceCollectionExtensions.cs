@@ -16,6 +16,8 @@ using PadmashaliVidyaSetu.Api.Services.Notifications;
 using PadmashaliVidyaSetu.Api.Services.Admin;
 using PadmashaliVidyaSetu.Api.Services.Auth;
 using PadmashaliVidyaSetu.Api.Services.Events;
+using PadmashaliVidyaSetu.Api.Services.Feed;
+using PadmashaliVidyaSetu.Api.Services.Quiz;
 using PadmashaliVidyaSetu.Api.Services.Locations;
 using PadmashaliVidyaSetu.Api.Services.MasterData;
 using PadmashaliVidyaSetu.Api.Services.Members;
@@ -79,6 +81,7 @@ public static class ServiceCollectionExtensions
         services.AddOptions<DatabaseOptions>().Bind(configuration.GetSection(DatabaseOptions.Section));
         services.AddOptions<CorsSettings>().Bind(configuration.GetSection(CorsSettings.Section));
         services.AddOptions<FirebaseOptions>().Bind(configuration.GetSection(FirebaseOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<IqExploreOptions>().Bind(configuration.GetSection(IqExploreOptions.Section)).ValidateDataAnnotations();
         return services;
     }
 
@@ -175,8 +178,15 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAppVersionService, AppVersionService>();
         services.AddSingleton<IPushSender, FirebasePushSender>();
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<IFeedService, FeedService>();
+        services.AddScoped<IAdminAnnouncementService, AdminAnnouncementService>();
         services.AddScoped<IEventService, EventService>();
         services.AddScoped<IAdminEventService, AdminEventService>();
+        services.AddScoped<IQuizService, QuizService>();
+        services.AddHttpClient<IIqExploreClient, IqExploreClient>((sp, client) =>
+                client.Timeout = TimeSpan.FromSeconds(sp.GetRequiredService<IOptions<IqExploreOptions>>().Value.TimeoutSeconds))
+            // The requests carry the partner API key: never let HttpClient log them.
+            .RemoveAllLoggers();
 
         services.AddHttpClient<IPinCodeProvider, IndiaPostPinCodeProvider>((sp, client) =>
         {

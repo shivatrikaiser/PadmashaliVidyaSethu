@@ -5,6 +5,7 @@ import '../core/api/api_client.dart';
 import '../core/storage/token_storage.dart';
 import '../models/app_branding.dart';
 import '../models/event_models.dart';
+import '../models/feed_models.dart';
 import '../models/master_data_item.dart';
 import '../models/member_models.dart';
 import '../repositories/repositories.dart';
@@ -43,6 +44,12 @@ final Provider<EventRepository> eventRepositoryProvider = Provider<EventReposito
 final Provider<EnquiryRepository> enquiryRepositoryProvider = Provider<EnquiryRepository>(
   (ref) => EnquiryRepository(ref.watch(apiClientProvider)),
 );
+final Provider<FeedRepository> feedRepositoryProvider = Provider<FeedRepository>(
+  (ref) => FeedRepository(ref.watch(apiClientProvider)),
+);
+
+/// Home screen lists (notifications, announcements, opportunities); reloaded on pull-to-refresh.
+final feedProvider = FutureProvider.autoDispose<Feed>((ref) => ref.watch(feedRepositoryProvider).feed());
 
 final StateNotifierProvider<SessionNotifier, SessionState> sessionProvider =
     StateNotifierProvider<SessionNotifier, SessionState>(

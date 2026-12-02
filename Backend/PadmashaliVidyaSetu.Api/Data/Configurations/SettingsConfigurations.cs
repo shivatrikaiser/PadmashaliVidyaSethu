@@ -68,6 +68,29 @@ public class AppVersionConfiguration : IEntityTypeConfiguration<AppVersion>
     }
 }
 
+public class AnnouncementConfiguration : IEntityTypeConfiguration<Announcement>
+{
+    public void Configure(EntityTypeBuilder<Announcement> b)
+    {
+        b.ToTable("Announcements", t =>
+        {
+            t.HasCheckConstraint("CK_Announcements_Kind",
+                "([Kind] = 'announcement' AND [Category] IS NULL) "
+                + "OR ([Kind] = 'opportunity' AND [Category] IN ('scholarship', 'training', 'job', 'other'))");
+            t.HasCheckConstraint("CK_Announcements_Dates", "[ExpiryDate] IS NULL OR [ExpiryDate] >= [PublishDate]");
+        });
+        b.HasKey(e => e.AnnouncementId);
+        b.Property(e => e.Kind).HasMaxLength(20).IsUnicode(false).IsRequired();
+        b.Property(e => e.Category).HasMaxLength(20).IsUnicode(false);
+        b.Property(e => e.Title).HasMaxLength(Announcement.MaxTitleLength).IsRequired();
+        b.Property(e => e.Body).HasMaxLength(Announcement.MaxBodyLength).IsRequired();
+        b.Property(e => e.LinkUrl).HasMaxLength(Announcement.MaxLinkLength);
+        b.ConfigureAudit();
+        // The app's query: active posts of a kind, newest first.
+        b.HasIndex(e => new { e.Kind, e.IsActive, e.PublishDate });
+    }
+}
+
 public class PushNotificationConfiguration : IEntityTypeConfiguration<PushNotification>
 {
     public void Configure(EntityTypeBuilder<PushNotification> b)

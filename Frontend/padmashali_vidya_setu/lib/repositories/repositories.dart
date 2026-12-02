@@ -3,6 +3,7 @@ import '../models/app_branding.dart';
 import '../models/app_version.dart';
 import '../models/auth_models.dart';
 import '../models/event_models.dart';
+import '../models/feed_models.dart';
 import '../models/location_models.dart';
 import '../models/master_data_item.dart';
 import '../models/member_models.dart';
@@ -119,6 +120,14 @@ class MemberRepository {
       _api.get('/api/v1/members/$registrationId/dashboard', MemberDashboard.fromJson);
 }
 
+/// The home screen lists: notifications, announcements and opportunities (the same for every signed-in account).
+class FeedRepository {
+  FeedRepository(this._api);
+  final ApiClient _api;
+
+  Future<Feed> feed() => _api.get('/api/v1/feed', Feed.fromJson);
+}
+
 /// Event registrations (sports, drawing, quiz, ...) for a member of the signed-in account.
 class EventRepository {
   EventRepository(this._api);
@@ -137,4 +146,18 @@ class EventRepository {
 
   Future<void> cancel(String registrationId, int eventId) =>
       _api.delete('/api/v1/members/$registrationId/events/$eventId/registration', (_) {});
+
+  /// Quiz events: a one-time link that opens the quiz for this member. A field error on `mobileNumber` means the
+  /// member needs their own mobile number (verified with a code) to play.
+  Future<QuizSession> startQuiz(
+    String registrationId,
+    int eventId, {
+    int? groupId,
+    String? mobileNumber,
+    String? mobileVerificationId,
+  }) => _api.post(
+    '/api/v1/members/$registrationId/events/$eventId/quiz/start',
+    {'groupId': groupId, 'mobileNumber': mobileNumber, 'mobileVerificationId': mobileVerificationId},
+    QuizSession.fromJson,
+  );
 }

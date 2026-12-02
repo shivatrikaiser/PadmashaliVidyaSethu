@@ -17,6 +17,10 @@ abstract final class Routes {
   static String event(int eventId) => '/events/$eventId';
   static const eventRegistered = '/events/registered';
 
+  /// "See all" of a home screen list: notifications | announcements | opportunities.
+  static const feedPattern = '/feed/:section';
+  static String feed(String section) => '/feed/$section';
+
   /// Information pages (menu, legal links): open in every session state, signed in or not.
   static const information = {privacy, terms, contact};
 

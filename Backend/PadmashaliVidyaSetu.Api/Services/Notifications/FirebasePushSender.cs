@@ -31,6 +31,9 @@ public class FirebaseOptions
     public bool IsConfigured => !string.IsNullOrWhiteSpace(CredentialsJson) || !string.IsNullOrWhiteSpace(CredentialsPath);
 }
 
+/// <summary>The Firebase key is present but unusable (malformed JSON, missing file, wrong key type).</summary>
+public sealed class PushConfigurationException(string message, Exception inner) : Exception(message, inner);
+
 public interface IPushSender
 {
     bool IsConfigured { get; }
@@ -47,9 +50,34 @@ public sealed class FirebasePushSender(IOptions<FirebaseOptions> options) : IPus
     public const string AndroidChannelId = "pvs_general";
 
     private readonly FirebaseOptions _options = options.Value;
-    private readonly Lazy<FirebaseMessaging> _messaging = new(() => CreateMessaging(options.Value));
+    private readonly Lock _gate = new();
+    private FirebaseMessaging? _messaging;
 
     public bool IsConfigured => _options.IsConfigured;
+
+    /// <summary>Created on first use. Not a Lazy: a failure (bad key) must not be cached, so fixing the App Service
+    /// setting and retrying works without a restart.</summary>
+    private FirebaseMessaging Messaging
+    {
+        get
+        {
+            if (_messaging is not null) return _messaging;
+            lock (_gate)
+            {
+                if (_messaging is not null) return _messaging;
+                try
+                {
+                    _messaging = CreateMessaging(_options);
+                }
+                catch (Exception e)
+                {
+                    throw new PushConfigurationException(
+                        "The Firebase key on the server could not be read (Firebase__CredentialsJson / Firebase__CredentialsPath).", e);
+                }
+                return _messaging;
+            }
+        }
+    }
 
     public async Task<string> SendToTopicAsync(string topic, string title, string body, CancellationToken ct)
     {
@@ -75,7 +103,7 @@ public sealed class FirebasePushSender(IOptions<FirebaseOptions> options) : IPus
                 Aps = new Aps { Sound = "default" },
             },
         };
-        return await _messaging.Value.SendAsync(message, ct);
+        return await Messaging.SendAsync(message, ct);
     }
 
     private static FirebaseMessaging CreateMessaging(FirebaseOptions o)

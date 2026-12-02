@@ -75,7 +75,22 @@ public sealed class NotificationService(
         catch (FirebaseMessagingException e)
         {
             logger.LogError(e, "FCM send to topic {Topic} failed: {Code}", _options.AllUsersTopic, e.MessagingErrorCode);
-            throw new ServiceUnavailableException("Firebase did not accept the notification. Please try again later.");
+            throw new ServiceUnavailableException(
+                $"Firebase did not accept the notification ({e.MessagingErrorCode?.ToString() ?? e.ErrorCode.ToString()}). Please try again later.");
+        }
+        catch (PushConfigurationException e)
+        {
+            logger.LogError(e, "Firebase key unusable: {Error}", e.InnerException?.Message);
+            throw new ServiceUnavailableException(
+                "Push notifications are not working: the Firebase key on the server could not be read. Check the Firebase__CredentialsJson setting.");
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // Typically the Google sign-in for the key failing (key deleted/disabled in Firebase, or invalid_grant).
+            logger.LogError(e, "FCM send to topic {Topic} failed before reaching Firebase: {Type}: {Error}",
+                _options.AllUsersTopic, e.GetType().Name, e.Message);
+            throw new ServiceUnavailableException(
+                "Push notifications are not working: Firebase refused the server's key (it may have been deleted or disabled). Check the Firebase service-account key.");
         }
 
         var row = new PushNotification

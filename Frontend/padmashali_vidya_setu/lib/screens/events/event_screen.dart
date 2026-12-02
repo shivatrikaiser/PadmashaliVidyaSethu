@@ -8,6 +8,7 @@ import '../../routing/routes.dart';
 import '../../utils/l10n.dart';
 import '../../widgets/common.dart';
 import 'events_screen.dart';
+import 'quiz_section.dart';
 
 /// One event for the selected member: details, the member's age on the "age as on" date, the groups that fit them,
 /// and Register / Save changes / Cancel registration while registration is open.
@@ -181,6 +182,10 @@ class _EventBodyState extends ConsumerState<_EventBody> {
                     ),
                   ),
                 ),
+              ],
+              if (e.quiz != null) ...[
+                const SizedBox(height: 16),
+                QuizSection(event: e, registrationId: widget.registrationId, memberName: widget.memberName),
               ],
               const SizedBox(height: 16),
               InfoNote(

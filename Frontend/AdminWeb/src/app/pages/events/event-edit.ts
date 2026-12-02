@@ -6,7 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AdminApi, saveFile } from '../../core/admin-api.service';
 import { ApiResponse, errorMessage } from '../../core/api';
-import { EventDetail, EventGroup, EventInput, EventRegistrationRow, LookupItem } from '../../core/models';
+import { EventDetail, EventGroup, EventInput, EventRegistrationRow, LookupItem, QuizContestResults } from '../../core/models';
 import { todayInIndia } from './events';
 
 /**
@@ -29,6 +29,8 @@ export class EventEdit {
   protected readonly genders = signal<LookupItem[]>([]);
   protected readonly registrations = signal<EventRegistrationRow[] | null>(null);
   protected readonly showCancelled = signal(false);
+  protected readonly quizResults = signal<QuizContestResults[] | null>(null);
+  protected readonly loadingResults = signal(false);
 
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
@@ -61,11 +63,14 @@ export class EventEdit {
       isPublished: false,
       isActive: true,
       groups: [EventEdit.group()],
+      isQuiz: false,
+      quizStartTime: null,
+      quizEndTime: null,
     };
   }
 
   private static group(): EventGroup {
-    return { id: null, name: '', minAge: null, maxAge: null, genderId: null, capacity: null };
+    return { id: null, name: '', minAge: null, maxAge: null, genderId: null, capacity: null, quizContestCode: null };
   }
 
   protected addGroup(): void {
@@ -96,9 +101,12 @@ export class EventEdit {
     const body: EventInput = {
       ...this.form,
       code: this.form.code.trim().toUpperCase(),
-      groups: this.form.groups.map(({ id, name, minAge, maxAge, genderId, capacity }) => ({
+      groups: this.form.groups.map(({ id, name, minAge, maxAge, genderId, capacity, quizContestCode }) => ({
         id, name, minAge, maxAge, genderId, capacity: capacity || null,
+        quizContestCode: this.form.isQuiz ? quizContestCode?.trim() || null : null,
       })),
+      quizStartTime: this.form.isQuiz ? withSeconds(this.form.quizStartTime) : null,
+      quizEndTime: this.form.isQuiz ? withSeconds(this.form.quizEndTime) : null,
     };
     this.api.saveEvent(this.id, body).subscribe({
       next: (saved) => {
@@ -132,6 +140,26 @@ export class EventEdit {
         this.exporting.set(false);
       },
     });
+  }
+
+  /** Quiz events: the scores from IQ Explore (on request - each load asks IQ Explore). */
+  protected loadQuizResults(): void {
+    if (this.id === null) return;
+    this.loadingResults.set(true);
+    this.api.quizResults(this.id).subscribe({
+      next: (r) => {
+        this.quizResults.set(r);
+        this.loadingResults.set(false);
+      },
+      error: (e: unknown) => {
+        this.error.set(errorMessage(e));
+        this.loadingResults.set(false);
+      },
+    });
+  }
+
+  protected minutes(seconds: number): string {
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   }
 
   protected visibleRegistrations(): EventRegistrationRow[] {
@@ -185,8 +213,18 @@ export class EventEdit {
       isPublished: e.isPublished,
       isActive: e.isActive,
       groups: e.groups.map((g) => ({ ...g })),
+      isQuiz: e.isQuiz,
+      // <input type="time"> works with HH:mm.
+      quizStartTime: e.quizStartTime?.slice(0, 5) ?? null,
+      quizEndTime: e.quizEndTime?.slice(0, 5) ?? null,
     };
   }
+}
+
+/** "10:00" (time input) → "10:00:00" (API). */
+function withSeconds(time: string | null): string | null {
+  if (!time) return null;
+  return time.length === 5 ? `${time}:00` : time;
 }
 
 /** Field → message from a validation response (camelCase paths such as `groups[0].maxAge`). */

@@ -40,4 +40,9 @@ public sealed class AdminEventsController(IAdminEventService events) : Controlle
         var (csv, code) = await events.ExportRegistrationsCsvAsync(id, ct);
         return File(csv, "text/csv; charset=utf-8", $"pvs-event-{code.ToLowerInvariant()}-{DateTime.UtcNow:yyyyMMdd-HHmm}.csv");
     }
+
+    /// <summary>Quiz events: the scores IQ Explore keeps, per group (contest), with the PVS members.</summary>
+    [HttpGet("{id:int}/quiz-results")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<AdminQuizContestResultsDto>>>> QuizResults(int id, CancellationToken ct) =>
+        Ok(ApiResponse<IReadOnlyList<AdminQuizContestResultsDto>>.Ok(await events.QuizResultsAsync(id, ct)));
 }

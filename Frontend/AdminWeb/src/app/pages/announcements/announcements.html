@@ -1,0 +1,124 @@
+<h1>Announcements &amp; opportunities</h1>
+<p class="muted">
+  Shown on the app's home screen to everyone who is signed in: <strong>Announcements</strong> (news from the Sangha) and
+  <strong>Opportunities for You</strong> (scholarships, training, jobs). An item shows from its publish date until its
+  expiry date (inclusive). No phone notification is sent - use <em>Notifications</em> for that.
+</p>
+
+@if (error()) { <p class="alert">{{ error() }}</p> }
+@if (message()) { <p class="notice">{{ message() }}</p> }
+
+<section class="panel">
+  <h2 class="form-title">{{ editingId() === null ? 'New item' : 'Edit item' }}</h2>
+  <form class="fields" (ngSubmit)="submit()">
+    <div class="pair">
+      <label>Type
+        <select name="kind" [(ngModel)]="form.kind">
+          <option value="announcement">Announcement</option>
+          <option value="opportunity">Opportunity</option>
+        </select>
+      </label>
+      @if (form.kind === 'opportunity') {
+        <label>Category
+          <select name="category" [(ngModel)]="form.category">
+            <option value="">Choose…</option>
+            @for (c of categoryKeys; track c) { <option [value]="c">{{ categories[c] }}</option> }
+          </select>
+          @if (err('category'); as m) { <span class="field-error">{{ m }}</span> }
+        </label>
+      }
+    </div>
+
+    <label>Title
+      <input name="title" [(ngModel)]="form.title" [attr.maxlength]="maxTitle"
+             [placeholder]="form.kind === 'opportunity' ? 'e.g. Merit scholarship for PUC students' : 'e.g. Annual general meeting on 14 December'" />
+      <small class="muted count">{{ form.title.length }} / {{ maxTitle }}</small>
+      @if (err('title'); as m) { <span class="field-error">{{ m }}</span> }
+    </label>
+
+    <label>Text
+      <textarea name="body" [(ngModel)]="form.body" rows="6" [attr.maxlength]="maxBody"
+                placeholder="Details members need: who can apply, last date, how to apply, contact."></textarea>
+      <small class="muted count">{{ form.body.length }} / {{ maxBody }}</small>
+      @if (err('body'); as m) { <span class="field-error">{{ m }}</span> }
+    </label>
+
+    <label>Link (optional)
+      <input name="linkUrl" [(ngModel)]="form.linkUrl" type="url" placeholder="https://… (application form, details page)" />
+      @if (err('linkUrl'); as m) { <span class="field-error">{{ m }}</span> }
+    </label>
+
+    <div class="pair">
+      <label>Show from
+        <input name="publishDate" type="date" [(ngModel)]="form.publishDate" />
+        @if (err('publishDate'); as m) { <span class="field-error">{{ m }}</span> }
+      </label>
+      <label>Show until (optional)
+        <input name="expiryDate" type="date" [(ngModel)]="form.expiryDate" [min]="form.publishDate" />
+        @if (err('expiryDate'); as m) { <span class="field-error">{{ m }}</span> }
+      </label>
+    </div>
+
+    <label class="check">
+      <input name="isActive" type="checkbox" [(ngModel)]="form.isActive" /> Show in the app
+    </label>
+
+    <div class="actions">
+      <button type="submit" [disabled]="busy() || !form.title.trim() || !form.body.trim()">
+        {{ busy() ? 'Saving…' : editingId() === null ? 'Add' : 'Save changes' }}
+      </button>
+      @if (editingId() !== null) {
+        <button type="button" class="secondary" (click)="newItem()">Cancel</button>
+      }
+    </div>
+  </form>
+</section>
+
+<div class="list-head">
+  <h2>All items</h2>
+  <select aria-label="Filter" [ngModel]="filter()" (ngModelChange)="filter.set($event)">
+    <option value="all">All types</option>
+    <option value="announcement">Announcements</option>
+    <option value="opportunity">Opportunities</option>
+  </select>
+</div>
+
+@if (items(); as list) {
+  @if (shown(list).length) {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Title</th><th>Type</th><th>Shows</th><th>Status</th><th>Last change</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (a of shown(list); track a.id) {
+            <tr [class.inactive]="!a.isActive">
+              <td>
+                <strong>{{ a.title }}</strong>
+                <div class="muted preview">{{ a.body }}</div>
+              </td>
+              <td class="nowrap">
+                {{ a.kind === 'opportunity' ? 'Opportunity' : 'Announcement' }}
+                @if (a.category) { <span class="badge">{{ categories[a.category] }}</span> }
+              </td>
+              <td class="nowrap">
+                {{ a.publishDate | date: 'dd MMM yyyy' }} –
+                {{ a.expiryDate ? (a.expiryDate | date: 'dd MMM yyyy') : 'no end' }}
+              </td>
+              <td>{{ status(a) }}</td>
+              <td class="nowrap muted">{{ a.lastChangedDate | date: 'dd MMM, HH:mm' }}<br />{{ a.lastChangedBy }}</td>
+              <td class="row-actions">
+                <button type="button" class="secondary" (click)="edit(a)">Edit</button>
+                <button type="button" class="link" [disabled]="busy()" (click)="toggle(a)">{{ a.isActive ? 'Hide' : 'Show' }}</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="panel muted">Nothing here yet. Use the form above to add the first item.</p>
+  }
+} @else if (!error()) {
+  <p class="muted">Loading…</p>
+}

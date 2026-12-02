@@ -39,6 +39,11 @@ export const routes: Routes = [
         title: 'Event | PVS Admin',
       },
       {
+        path: 'announcements',
+        loadComponent: () => import('./pages/announcements/announcements').then((m) => m.Announcements),
+        title: 'Announcements | PVS Admin',
+      },
+      {
         path: 'deleted-accounts',
         loadComponent: () => import('./pages/deleted-accounts/deleted-accounts').then((m) => m.DeletedAccounts),
         title: 'Deleted accounts | PVS Admin',

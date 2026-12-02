@@ -60,6 +60,31 @@
         Members' ages for the groups are worked out on the "age as on" date. Members can register, change their groups
         or cancel from the opening day to the closing day (India time).
       </p>
+
+      <h2>Quiz</h2>
+      <label class="check">
+        <input type="checkbox" name="isQuiz" [(ngModel)]="form.isQuiz" />
+        This is a quiz powered by IQ Explore - registered members play it in the app
+      </label>
+      @if (err('isQuiz'); as m) { <p class="field-error">{{ m }}</p> }
+      @if (form.isQuiz) {
+        <div class="grid">
+          <label>Quiz starts <small class="muted">(India time, on the event date)</small>
+            <input type="time" name="quizStartTime" [(ngModel)]="form.quizStartTime" />
+            @if (err('quizStartTime'); as m) { <span class="field-error">{{ m }}</span> }
+          </label>
+          <label>Last time to start <small class="muted">(India time)</small>
+            <input type="time" name="quizEndTime" [(ngModel)]="form.quizEndTime" />
+            @if (err('quizEndTime'); as m) { <span class="field-error">{{ m }}</span> }
+          </label>
+        </div>
+        <p class="muted small">
+          Everyone starts at the same time. Create one contest per group in IQ Explore, starting at this date and time,
+          and enter its code in the group's "IQ Explore contest" column. Publishing checks the codes and times with
+          IQ Explore. Each member plays on their own phone with their own mobile number; scores stay in IQ Explore
+          ("PVS Quiz" activity) and are shown below once the contest ends.
+        </p>
+      }
     </section>
 
     <section class="panel">
@@ -77,7 +102,7 @@
       <div class="table-wrap">
         <table class="groups">
           <thead>
-            <tr><th>Group name</th><th>Min age</th><th>Max age</th><th>Gender</th><th>Places</th><th class="num">Registered</th><th></th></tr>
+            <tr><th>Group name</th><th>Min age</th><th>Max age</th><th>Gender</th><th>Places</th>@if (form.isQuiz) { <th>IQ Explore contest</th> }<th class="num">Registered</th><th></th></tr>
           </thead>
           <tbody>
             @for (g of form.groups; track $index; let i = $index) {
@@ -105,6 +130,12 @@
                   <input type="number" [name]="'capacity' + i" [(ngModel)]="g.capacity" min="1" class="age" placeholder="No limit" />
                   @if (err('groups[' + i + '].capacity'); as m) { <span class="field-error">{{ m }}</span> }
                 </td>
+                @if (form.isQuiz) {
+                  <td>
+                    <input [name]="'contest' + i" [(ngModel)]="g.quizContestCode" maxlength="40" placeholder="Contest code" class="contest" />
+                    @if (err('groups[' + i + '].quizContestCode'); as m) { <span class="field-error">{{ m }}</span> }
+                  </td>
+                }
                 <td class="num">{{ g.registrationCount ?? 0 }}</td>
                 <td class="row-actions">
                   <button type="button" class="secondary" (click)="moveGroup(i, -1)" [disabled]="i === 0" aria-label="Move up">↑</button>
@@ -180,6 +211,46 @@
       </div>
     } @else if (registrations()) {
       <p class="muted">No registrations yet.</p>
+    }
+
+    @if (detail()?.isQuiz) {
+      <div class="page-head">
+        <h2>Quiz results <small class="muted">(from IQ Explore)</small></h2>
+        <button type="button" class="secondary" (click)="loadQuizResults()" [disabled]="loadingResults()">
+          {{ loadingResults() ? 'Loading…' : quizResults() ? 'Refresh results' : 'Show results' }}
+        </button>
+      </div>
+      @for (c of quizResults() ?? []; track c.contestCode) {
+        <section class="panel">
+          <h3>{{ c.group }} <small class="muted">· contest {{ c.contestCode }}@if (c.status) { · {{ c.status }} }</small></h3>
+          @if (c.message) {
+            <p class="muted">{{ c.message }}</p>
+          } @else if (c.results.length) {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th class="num">Rank</th><th>Number</th><th>Member</th><th class="num">Score</th><th class="num">Correct</th><th class="num">Time</th><th>Submitted</th></tr>
+                </thead>
+                <tbody>
+                  @for (r of c.results; track r.registrationId) {
+                    <tr>
+                      <td class="num">{{ r.rank ?? '' }}</td>
+                      <td class="nowrap">{{ r.registrationNumber ?? '' }}</td>
+                      <td><a [routerLink]="['/members', r.registrationId]">{{ r.fullName || r.registrationId }}</a><br /><small class="muted">{{ r.registrationId }}</small></td>
+                      <td class="num">{{ r.score }} / {{ r.maxScore }}</td>
+                      <td class="num">{{ r.correctAnswers }} / {{ r.totalQuestions }}</td>
+                      <td class="num">{{ minutes(r.timeTakenSeconds) }}</td>
+                      <td class="nowrap">{{ r.submittedAt | date: 'dd MMM yyyy, HH:mm' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="muted">No one has played yet.</p>
+          }
+        </section>
+      }
     }
   }
 }

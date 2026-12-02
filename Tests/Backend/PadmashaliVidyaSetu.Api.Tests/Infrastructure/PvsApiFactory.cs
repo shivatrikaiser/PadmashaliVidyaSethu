@@ -66,6 +66,9 @@ public sealed class PvsApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
             // Record website enquiry emails instead of using SMTP.
             services.RemoveAll<PadmashaliVidyaSetu.Api.Services.Website.IEnquiryMailer>();
             services.AddSingleton<PadmashaliVidyaSetu.Api.Services.Website.IEnquiryMailer>(EnquiryMailer);
+            // IQ Explore (quizzes) in memory.
+            services.RemoveAll<PadmashaliVidyaSetu.Api.Services.Quiz.IIqExploreClient>();
+            services.AddSingleton<PadmashaliVidyaSetu.Api.Services.Quiz.IIqExploreClient>(IqExplore);
         });
     }
 
@@ -73,6 +76,7 @@ public sealed class PvsApiFactory : WebApplicationFactory<Program>, IAsyncLifeti
     public FakeEmailSender EmailSender { get; } = new();
     public RecordingCodeSender CodeSender { get; } = new();
     public RecordingEnquiryMailer EnquiryMailer { get; } = new();
+    public FakeIqExplore IqExplore { get; } = new();
 
     /// <summary>The store-review test login used by the tests (national digits) and its fixed code.</summary>
     public const string TestLoginMobile = "9000012345";

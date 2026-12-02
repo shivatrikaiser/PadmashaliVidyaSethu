@@ -44,6 +44,19 @@ public class Event : AuditableEntity
     /// <summary>Last registration number given for this event (allocated atomically).</summary>
     public int LastRegistrationNumber { get; set; }
 
+    /// <summary>
+    /// A quiz powered by IQ Explore: registered members play it in the app, all at the same time - from
+    /// <see cref="QuizStartTime"/> to <see cref="QuizEndTime"/> (India time) on <see cref="EventDate"/>. Each group
+    /// names its IQ Explore contest (<see cref="EventGroup.QuizContestCode"/>).
+    /// </summary>
+    public bool IsQuiz { get; set; }
+
+    /// <summary>When members can start the quiz (India time on the event date); null unless <see cref="IsQuiz"/>.</summary>
+    public TimeOnly? QuizStartTime { get; set; }
+
+    /// <summary>Last time a member can start (India time); IQ Explore's own timers end the quiz.</summary>
+    public TimeOnly? QuizEndTime { get; set; }
+
     public ICollection<EventGroup> Groups { get; set; } = [];
 }
 
@@ -51,6 +64,7 @@ public class Event : AuditableEntity
 public class EventGroup : AuditableEntity
 {
     public const int MaxNameLength = 100;
+    public const int MaxContestCodeLength = 40;
 
     public int EventGroupId { get; set; }
 
@@ -69,6 +83,9 @@ public class EventGroup : AuditableEntity
 
     /// <summary>Most members the group takes; null = no limit.</summary>
     public int? Capacity { get; set; }
+
+    /// <summary>Quiz events: the IQ Explore contest members of this group play (its code in IQ Explore).</summary>
+    public string? QuizContestCode { get; set; }
 
     public int DisplayOrder { get; set; }
 }

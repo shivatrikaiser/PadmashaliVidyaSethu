@@ -61,10 +61,17 @@ Engine: SQL Server 2019+ / Azure SQL. Schema source of truth: EF Core migrations
 ### Events
 | Table | Notes |
 |-------|-------|
-| `Events` | Event members register for in the app (sports, drawing, quiz, ...). Unique `Code` (2–12 of A–Z, 0–9; start of the registration numbers), `EventDate`, `AgeAsOnDate` (ages for the groups are worked out on this date), `RegistrationOpensDate` ≤ `RegistrationClosesDate` (India dates, inclusive), `MaxGroupsPerMember` (1–50), `IsPublished` (draft when 0), `IsActive` (0 = cancelled), `LastRegistrationNumber` (0–9999, incremented with the row locked). |
-| `EventGroups` | Age group of an event: `MinAge` ≤ `MaxAge` (0–120), optional `GenderId`, optional `Capacity`, `DisplayOrder`. A group with registrations is hidden (`IsActive` 0), never deleted. |
+| `Events` | Event members register for in the app (sports, drawing, quiz, ...). Unique `Code` (2–12 of A–Z, 0–9; start of the registration numbers), `EventDate`, `AgeAsOnDate` (ages for the groups are worked out on this date), `RegistrationOpensDate` ≤ `RegistrationClosesDate` (India dates, inclusive), `MaxGroupsPerMember` (1–50), `IsPublished` (draft when 0), `IsActive` (0 = cancelled), `LastRegistrationNumber` (0–9999, incremented with the row locked). Quiz events (powered by IQ Explore): `IsQuiz`, `QuizStartTime` < `QuizEndTime` (India time on `EventDate`; both null unless a quiz). |
+| `EventGroups` | Age group of an event: `MinAge` ≤ `MaxAge` (0–120), optional `GenderId`, optional `Capacity`, `DisplayOrder`, `QuizContestCode` (quiz events: the group's IQ Explore contest). A group with registrations is hidden (`IsActive` 0), never deleted. |
 | `EventRegistrations` | One per member and event (unique `EventId` + `RegistrationId`), unique `RegistrationNumber` (`CODE-NNNN`), `AgeOnAgeAsOnDate`, `RegisteredDate`; cancelling sets `IsActive` 0 and `CancelledDate` and keeps the number. |
 | `EventRegistrationGroups` | Registration ↔ EventGroup (the groups chosen). |
+| `IqExploreLinks` | Quiz events: the IQ Explore user each member plays as. PK `RegistrationId` (one per member), unique `MobileNumber` (one member per mobile number) and unique `IqExploreUserId`; `IqExploreUserCode`, `CreatedInIqExplore` (0 = an existing IQ Explore user was linked), `LinkedDate`. IQ Explore's own tables are never written by PVS (partner API only); scores stay in IQ Explore. |
+
+### App content
+| Table | Notes |
+|-------|-------|
+| `Announcements` | Posts on the app's home screen, written in the admin portal. `Kind` `announcement` (news from the Sangha) or `opportunity` with `Category` `scholarship` / `training` / `job` / `other` (null for announcements; CHECK `Kind`). `Title` (150), `Body` (2000, line breaks kept), optional `LinkUrl` (http/https). Members see it from `PublishDate` to `ExpiryDate` (India dates, inclusive; no expiry = until hidden; CHECK `ExpiryDate` >= `PublishDate`). `IsActive` 0 = hidden by an admin; rows are never deleted. |
+| `PushNotifications` | Push notifications sent from the admin portal (history); also listed in the app for 30 days. |
 
 ### Compliance
 `ConsentRecords` (immutable: type, policy version, granted, time, IP) and `AuditLogs` (append-only; no FK so rows survive
@@ -79,6 +86,7 @@ Accounts 1─* Members *─1 Temples / Genders / MemberStatuses / Organisations
                 │                      └─0..1 Cities (PIN cache)
                 ├─* MemberDisabilities *─1 DisabilityTypes
                 ├─* ConsentRecords
+                ├─0..1 IqExploreLinks  (quiz: the member's IQ Explore user)
                 └─* EventRegistrations *─1 Events 1─* EventGroups
                         └─* EventRegistrationGroups *─1 EventGroups
 Accounts 1─* AccountRoles *─1 Roles ;  Accounts 1─* RefreshTokens

@@ -19,7 +19,7 @@
         <tbody>
           @for (e of list; track e.id) {
             <tr [class.inactive]="!e.isActive">
-              <td><a [routerLink]="['/events', e.id]">{{ e.title }}</a></td>
+              <td><a [routerLink]="['/events', e.id]">{{ e.title }}</a>@if (e.isQuiz) { <span class="badge">Quiz</span> }</td>
               <td>{{ e.code }}</td>
               <td class="nowrap">{{ e.eventDate | date: 'dd MMM yyyy' }}</td>
               <td class="nowrap">{{ e.registrationOpensDate | date: 'dd MMM' }} – {{ e.registrationClosesDate | date: 'dd MMM yyyy' }}</td>

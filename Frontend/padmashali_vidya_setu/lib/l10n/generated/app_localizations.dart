@@ -1087,7 +1087,7 @@ abstract class AppLocalizations {
   /// No description provided for @noOpportunities.
   ///
   /// In en, this message translates to:
-  /// **'Scholarships, training and jobs that match your profile will appear here.'**
+  /// **'Scholarships, training and jobs will appear here.'**
   String get noOpportunities;
 
   /// No description provided for @upcomingPrograms.
@@ -1101,6 +1101,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No upcoming programs right now.'**
   String get noPrograms;
+
+  /// No description provided for @feedSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all ({count})'**
+  String feedSeeAll(int count);
+
+  /// No description provided for @feedLastDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Last date: {date}'**
+  String feedLastDate(String date);
+
+  /// No description provided for @feedOpenLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Open link'**
+  String get feedOpenLink;
+
+  /// No description provided for @feedLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the link.'**
+  String get feedLinkFailed;
+
+  /// No description provided for @categoryScholarship.
+  ///
+  /// In en, this message translates to:
+  /// **'Scholarship'**
+  String get categoryScholarship;
+
+  /// No description provided for @categoryTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Training'**
+  String get categoryTraining;
+
+  /// No description provided for @categoryJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Job'**
+  String get categoryJob;
+
+  /// No description provided for @categoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Opportunity'**
+  String get categoryOther;
 
   /// No description provided for @profileTitle.
   ///
@@ -1551,6 +1599,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to events'**
   String get eventBackToEvents;
+
+  /// No description provided for @eventQuizChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz · {time}'**
+  String eventQuizChip(String time);
+
+  /// No description provided for @quizTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz (powered by IQ Explore)'**
+  String get quizTitle;
+
+  /// No description provided for @quizSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, {start} to {end}'**
+  String quizSchedule(String date, String start, String end);
+
+  /// No description provided for @quizSameTimeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone plays at the same time. Each member plays on their own phone with their own mobile number.'**
+  String get quizSameTimeNote;
+
+  /// No description provided for @quizPlaysAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays with {mobile}'**
+  String quizPlaysAs(String mobile);
+
+  /// No description provided for @quizRegisterFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Register for the event to play the quiz.'**
+  String get quizRegisterFirst;
+
+  /// No description provided for @quizStartsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'The quiz starts at {time}. Come back then to start.'**
+  String quizStartsAt(String time);
+
+  /// No description provided for @quizEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'The quiz has ended. Results are announced by the organisers.'**
+  String get quizEnded;
+
+  /// No description provided for @quizNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The quiz for this group is not ready yet.'**
+  String get quizNotReady;
+
+  /// No description provided for @quizStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start quiz'**
+  String get quizStart;
+
+  /// No description provided for @quizOwnMobileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s own mobile number'**
+  String quizOwnMobileTitle(String name);
 }
 
 class _AppLocalizationsDelegate

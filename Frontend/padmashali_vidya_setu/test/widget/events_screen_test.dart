@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:padmashali_vidya_setu/core/api/api_client.dart';
+import 'package:padmashali_vidya_setu/core/api/api_exception.dart';
 import 'package:padmashali_vidya_setu/core/storage/token_storage.dart';
 import 'package:padmashali_vidya_setu/l10n/generated/app_localizations.dart';
 import 'package:padmashali_vidya_setu/models/event_models.dart';
@@ -14,6 +15,7 @@ import 'package:padmashali_vidya_setu/routing/routes.dart';
 import 'package:padmashali_vidya_setu/screens/events/event_registered_screen.dart';
 import 'package:padmashali_vidya_setu/screens/events/event_screen.dart';
 import 'package:padmashali_vidya_setu/screens/events/events_screen.dart';
+import 'package:padmashali_vidya_setu/screens/events/quiz_section.dart';
 import 'package:padmashali_vidya_setu/theme/app_theme.dart';
 
 import '../helpers.dart';
@@ -41,6 +43,7 @@ MemberEvent _event({
   bool open = true,
   MyEventRegistration? registration,
   List<EventGroupOption>? groups,
+  MemberQuiz? quiz,
 }) => MemberEvent(
   eventId: id,
   code: 'SPORTS26',
@@ -61,6 +64,7 @@ MemberEvent _event({
         EventGroupOption(id: 2, name: 'Open', minAge: 0, maxAge: 120, isFull: false),
       ],
   registration: registration,
+  quiz: quiz,
 );
 
 ApiClient _offlineApi() =>
@@ -83,6 +87,10 @@ class _FakeEventRepository extends EventRepository {
   final Map<String, List<MemberEvent>> events;
   final registered = <(String, int, List<int>)>[];
   final cancelled = <(String, int)>[];
+  final quizStarts = <(String, int, int?, String?)>[];
+
+  /// Thrown by [startQuiz] (once) instead of starting.
+  ApiException? quizError;
 
   @override
   Future<List<MemberEvent>> list(String registrationId) async => events[registrationId] ?? const [];
@@ -112,6 +120,21 @@ class _FakeEventRepository extends EventRepository {
   }
 
   @override
+  Future<QuizSession> startQuiz(
+    String registrationId,
+    int eventId, {
+    int? groupId,
+    String? mobileNumber,
+    String? mobileVerificationId,
+  }) async {
+    quizStarts.add((registrationId, eventId, groupId, mobileNumber));
+    final error = quizError;
+    quizError = null;
+    if (error != null) throw error;
+    return const QuizSession(playUrl: 'https://quiz.iqexplore.test/play/pvs?token=abc', playsAsMobile: '+91******6699');
+  }
+
+  @override
   Future<void> cancel(String registrationId, int eventId) async {
     cancelled.add((registrationId, eventId));
     events[registrationId] = [_event(id: eventId)];
@@ -122,6 +145,7 @@ Future<_FakeEventRepository> _pump(
   WidgetTester tester,
   Map<String, List<MemberEvent>> events, {
   List<MemberSummary> members = const [_girl],
+  List<Uri>? launched,
 }) async {
   // Tall enough for the whole event screen.
   tester.view.physicalSize = const Size(1080, 4800);
@@ -157,6 +181,7 @@ Future<_FakeEventRepository> _pump(
         ...testOverrides(),
         eventRepositoryProvider.overrideWithValue(repo),
         sessionProvider.overrideWith((ref) => _FamilySession(members)),
+        quizLauncherProvider.overrideWithValue((uri) async => launched?.add(uri)),
       ],
       child: MaterialApp.router(
         theme: AppTheme.light(),
@@ -300,5 +325,82 @@ void main() {
     await tester.tap(find.text('Sumana Shettigar · PVS-01-0002').last);
     await tester.pumpAndSettle();
     expect(find.text('Sports Day 2026'), findsOneWidget);
+  });
+
+  const quizGroups = [EventGroupOption(id: 5, name: 'Juniors', minAge: 5, maxAge: 17, isFull: false, hasQuiz: true)];
+  const quizRegistration = MyEventRegistration(registrationNumber: 'QUIZ26-0003', groupIds: [5], groupNames: ['Juniors']);
+
+  testWidgets('a live quiz: a registered member starts it and the quiz opens', (tester) async {
+    final launched = <Uri>[];
+    final repo = await _pump(tester, {
+      _girl.registrationId: [
+        _event(
+          groups: quizGroups,
+          registration: quizRegistration,
+          quiz: const MemberQuiz(startTime: '10:00:00', endTime: '10:15:00', status: 'Live'),
+        ),
+      ],
+    }, launched: launched);
+    expect(find.text('Quiz · 10:00 AM'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('event-7')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('eventQuizCard')), findsOneWidget);
+    expect(find.text('20 Dec 2026, 10:00 AM to 10:15 AM'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('quizStart-5')));
+    await tester.pumpAndSettle();
+
+    expect(repo.quizStarts.single, (_girl.registrationId, 7, 5, null));
+    expect(launched.single.toString(), 'https://quiz.iqexplore.test/play/pvs?token=abc');
+  });
+
+  testWidgets('a quiz whose mobile number another member uses asks for the member\'s own number', (tester) async {
+    final launched = <Uri>[];
+    final repo = await _pump(tester, {
+      _girl.registrationId: [
+        _event(
+          groups: quizGroups,
+          registration: quizRegistration,
+          quiz: const MemberQuiz(startTime: '10:00:00', endTime: '10:15:00', status: 'Live'),
+        ),
+      ],
+    }, launched: launched);
+    repo.quizError = const ApiException(
+      kind: ApiErrorKind.validation,
+      message: 'Please correct the highlighted fields.',
+      statusCode: 400,
+      fieldErrors: {'mobileNumber': 'Veerabhadra Shettigar already plays quizzes with +91******6699.'},
+    );
+    await tester.tap(find.byKey(const Key('event-7')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quizStart-5')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('quizMobileReason')), findsOneWidget);
+    expect(find.text("Sumana Shettigar's own mobile number"), findsOneWidget);
+    expect(find.byKey(const Key('memberMobileField')), findsOneWidget);
+    // Continue only once the number is verified.
+    final proceed = tester.widget<FilledButton>(
+      find.descendant(of: find.byKey(const Key('quizOwnMobileContinue')), matching: find.byType(FilledButton)),
+    );
+    expect(proceed.onPressed, isNull);
+    expect(launched, isEmpty);
+  });
+
+  testWidgets('an upcoming quiz shows when it starts, with no start button', (tester) async {
+    await _pump(tester, {
+      _girl.registrationId: [
+        _event(
+          groups: quizGroups,
+          registration: quizRegistration,
+          quiz: const MemberQuiz(startTime: '15:30:00', endTime: '15:45:00', status: 'Upcoming', playsAsMobile: '+91******6699'),
+        ),
+      ],
+    });
+    await tester.tap(find.byKey(const Key('event-7')));
+    await tester.pumpAndSettle();
+    expect(find.text('The quiz starts at 3:30 PM. Come back then to start.'), findsOneWidget);
+    expect(find.text('Plays with +91******6699'), findsOneWidget);
+    expect(find.byKey(const Key('quizStart-5')), findsNothing);
   });
 }

@@ -4,6 +4,7 @@ using PadmashaliVidyaSetu.Api.Authorization;
 using PadmashaliVidyaSetu.Api.Common;
 using PadmashaliVidyaSetu.Api.DTOs;
 using PadmashaliVidyaSetu.Api.Services.Events;
+using PadmashaliVidyaSetu.Api.Services.Quiz;
 
 namespace PadmashaliVidyaSetu.Api.Controllers;
 
@@ -31,4 +32,13 @@ public sealed class EventsController(IEventService events) : ControllerBase
         await events.CancelAsync(registrationId, eventId, ct);
         return Ok(ApiResponse<object>.Ok(new { Cancelled = true }, "Registration cancelled."));
     }
+
+    /// <summary>
+    /// Quiz events: a one-time link that opens the quiz (in IQ Explore) for this member. 422 / 400 explain when it
+    /// cannot start (not live yet, already played, mobile number used by another member, ...).
+    /// </summary>
+    [HttpPost("{eventId:int}/quiz/start")]
+    public async Task<ActionResult<ApiResponse<QuizSessionDto>>> StartQuiz(string registrationId, int eventId,
+        StartQuizRequest request, [FromServices] IQuizService quiz, CancellationToken ct) =>
+        Ok(ApiResponse<QuizSessionDto>.Ok(await quiz.StartAsync(registrationId, eventId, request, ct)));
 }

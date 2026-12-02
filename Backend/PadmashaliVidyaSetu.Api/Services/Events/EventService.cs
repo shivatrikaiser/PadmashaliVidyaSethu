@@ -6,6 +6,7 @@ using PadmashaliVidyaSetu.Api.DTOs;
 using PadmashaliVidyaSetu.Api.Entities.Compliance;
 using PadmashaliVidyaSetu.Api.Entities.Events;
 using PadmashaliVidyaSetu.Api.Logging;
+using PadmashaliVidyaSetu.Api.Services.Quiz;
 
 namespace PadmashaliVidyaSetu.Api.Services.Events;
 
@@ -48,6 +49,10 @@ public sealed class EventService(
             .Select(r => new { r.EventId, r.RegistrationNumber, r.RegisteredDate, GroupIds = r.Groups.Select(g => g.EventGroupId).ToList() })
             .ToListAsync(ct);
         var taken = await TakenPlacesAsync(eventIds, null, ct);
+        var quizMobile = events.Any(e => e.IsQuiz)
+            ? await db.IqExploreLinks.AsNoTracking().Where(l => l.RegistrationId == registrationId).Select(l => l.MobileNumber).SingleOrDefaultAsync(ct)
+            : null;
+        var nowInIndia = clock.NowInIndia();
 
         var result = new List<MemberEventDto>();
         foreach (var e in events)
@@ -61,9 +66,13 @@ public sealed class EventService(
                 e.EventId, e.Code, e.Title, e.Description, e.Venue, e.EventDate, e.AgeAsOnDate,
                 e.RegistrationOpensDate, e.RegistrationClosesDate, e.MaxGroupsPerMember, age, IsOpen(e, today),
                 groups.Select(g => new MemberEventGroupDto(g.EventGroupId, g.Name, g.MinAge, g.MaxAge, g.Gender?.Name,
-                    g.Capacity is { } capacity && taken.GetValueOrDefault(g.EventGroupId) >= capacity)).ToList(),
+                    g.Capacity is { } capacity && taken.GetValueOrDefault(g.EventGroupId) >= capacity,
+                    e.IsQuiz && !string.IsNullOrEmpty(g.QuizContestCode))).ToList(),
                 registration is null ? null : new MemberEventRegistrationDto(registration.RegistrationNumber, registration.RegisteredDate,
-                    registration.GroupIds, groups.Where(g => registration.GroupIds.Contains(g.EventGroupId)).Select(g => g.Name).ToList())));
+                    registration.GroupIds, groups.Where(g => registration.GroupIds.Contains(g.EventGroupId)).Select(g => g.Name).ToList()),
+                e is { IsQuiz: true, QuizStartTime: { } start, QuizEndTime: { } end }
+                    ? new MemberQuizDto(start, end, QuizService.Status(e, nowInIndia), quizMobile is null ? null : MobileNumber.Mask(quizMobile))
+                    : null));
         }
         return result;
     }

@@ -575,13 +575,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noOpportunities =>
-      'Scholarships, training and jobs that match your profile will appear here.';
+      'Scholarships, training and jobs will appear here.';
 
   @override
   String get upcomingPrograms => 'Upcoming PVS Programs';
 
   @override
   String get noPrograms => 'No upcoming programs right now.';
+
+  @override
+  String feedSeeAll(int count) {
+    return 'See all ($count)';
+  }
+
+  @override
+  String feedLastDate(String date) {
+    return 'Last date: $date';
+  }
+
+  @override
+  String get feedOpenLink => 'Open link';
+
+  @override
+  String get feedLinkFailed => 'Could not open the link.';
+
+  @override
+  String get categoryScholarship => 'Scholarship';
+
+  @override
+  String get categoryTraining => 'Training';
+
+  @override
+  String get categoryJob => 'Job';
+
+  @override
+  String get categoryOther => 'Opportunity';
 
   @override
   String get profileTitle => 'My Profile';
@@ -858,4 +886,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eventBackToEvents => 'Back to events';
+
+  @override
+  String eventQuizChip(String time) {
+    return 'Quiz · $time';
+  }
+
+  @override
+  String get quizTitle => 'Quiz (powered by IQ Explore)';
+
+  @override
+  String quizSchedule(String date, String start, String end) {
+    return '$date, $start to $end';
+  }
+
+  @override
+  String get quizSameTimeNote =>
+      'Everyone plays at the same time. Each member plays on their own phone with their own mobile number.';
+
+  @override
+  String quizPlaysAs(String mobile) {
+    return 'Plays with $mobile';
+  }
+
+  @override
+  String get quizRegisterFirst => 'Register for the event to play the quiz.';
+
+  @override
+  String quizStartsAt(String time) {
+    return 'The quiz starts at $time. Come back then to start.';
+  }
+
+  @override
+  String get quizEnded =>
+      'The quiz has ended. Results are announced by the organisers.';
+
+  @override
+  String get quizNotReady => 'The quiz for this group is not ready yet.';
+
+  @override
+  String get quizStart => 'Start quiz';
+
+  @override
+  String quizOwnMobileTitle(String name) {
+    return '$name\'s own mobile number';
+  }
 }

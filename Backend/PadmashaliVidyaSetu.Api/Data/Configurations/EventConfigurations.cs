@@ -14,6 +14,8 @@ public class EventConfiguration : IEntityTypeConfiguration<Event>
             t.HasCheckConstraint("CK_Events_RegistrationDates", "[RegistrationOpensDate] <= [RegistrationClosesDate]");
             t.HasCheckConstraint("CK_Events_MaxGroupsPerMember", "[MaxGroupsPerMember] BETWEEN 1 AND 50");
             t.HasCheckConstraint("CK_Events_LastRegistrationNumber", $"[LastRegistrationNumber] BETWEEN 0 AND {Event.MaxSequence}");
+            t.HasCheckConstraint("CK_Events_QuizTimes",
+                "([IsQuiz] = 0 AND [QuizStartTime] IS NULL AND [QuizEndTime] IS NULL) OR ([IsQuiz] = 1 AND [QuizStartTime] < [QuizEndTime])");
         });
         b.HasKey(e => e.EventId);
         b.Property(e => e.Code).HasMaxLength(Event.MaxCodeLength).IsUnicode(false).IsRequired();
@@ -24,6 +26,10 @@ public class EventConfiguration : IEntityTypeConfiguration<Event>
         b.Property(e => e.AgeAsOnDate).HasColumnType("date");
         b.Property(e => e.RegistrationOpensDate).HasColumnType("date");
         b.Property(e => e.RegistrationClosesDate).HasColumnType("date");
+        // Existing events are not quizzes (a named default, like every PVS object).
+        b.Property(e => e.IsQuiz).HasDefaultValue(false);
+        b.Property(e => e.QuizStartTime).HasColumnType("time(0)");
+        b.Property(e => e.QuizEndTime).HasColumnType("time(0)");
         b.ConfigureAudit();
         b.HasIndex(e => e.Code).IsUnique();
         b.HasIndex(e => new { e.IsActive, e.IsPublished, e.RegistrationClosesDate });
@@ -41,6 +47,7 @@ public class EventGroupConfiguration : IEntityTypeConfiguration<EventGroup>
         });
         b.HasKey(e => e.EventGroupId);
         b.Property(e => e.Name).HasMaxLength(EventGroup.MaxNameLength).IsRequired();
+        b.Property(e => e.QuizContestCode).HasMaxLength(EventGroup.MaxContestCodeLength).IsUnicode(false);
         b.ConfigureAudit();
         b.HasIndex(e => new { e.EventId, e.DisplayOrder });
         b.HasOne(e => e.Event).WithMany(e => e.Groups).HasForeignKey(e => e.EventId).OnDelete(DeleteBehavior.Cascade);
@@ -78,5 +85,22 @@ public class EventRegistrationGroupConfiguration : IEntityTypeConfiguration<Even
             .OnDelete(DeleteBehavior.Cascade);
         // Groups that have registrations cannot be deleted (the admin service checks first and says so).
         b.HasOne(e => e.EventGroup).WithMany().HasForeignKey(e => e.EventGroupId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class IqExploreLinkConfiguration : IEntityTypeConfiguration<IqExploreLink>
+{
+    public void Configure(EntityTypeBuilder<IqExploreLink> b)
+    {
+        b.ToTable("IqExploreLinks");
+        b.HasKey(e => e.RegistrationId);
+        b.Property(e => e.RegistrationId).HasMaxLength(11).IsFixedLength().IsUnicode(false);
+        b.Property(e => e.MobileNumber).HasMaxLength(16).IsUnicode(false).IsRequired();
+        b.Property(e => e.IqExploreUserCode).HasMaxLength(20).IsUnicode(false);
+        b.Property(e => e.LinkedDate).HasColumnType("datetime2(3)");
+        b.ConfigureAudit();
+        b.HasIndex(e => e.MobileNumber).IsUnique();
+        b.HasIndex(e => e.IqExploreUserId).IsUnique();
+        b.HasOne(e => e.Member).WithOne().HasForeignKey<IqExploreLink>(e => e.RegistrationId).OnDelete(DeleteBehavior.Restrict);
     }
 }

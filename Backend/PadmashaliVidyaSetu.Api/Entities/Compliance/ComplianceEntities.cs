@@ -57,6 +57,7 @@ public static class AuditActions
     public const string MemberMobileVerified = "Member.MobileVerified";
     public const string MemberEmailVerified = "Member.EmailVerified";
     public const string NotificationSent = "Admin.NotificationSent";
+    public const string AnnouncementSaved = "Admin.AnnouncementSaved";
     public const string MemberRegistered = "Member.Registered";
     public const string MemberActivated = "Admin.MemberActivated";
     public const string MemberDeactivated = "Admin.MemberDeactivated";
@@ -73,4 +74,6 @@ public static class AuditActions
     public const string EventRegistrationsExported = "Admin.EventRegistrationsExported";
     public const string EventRegistered = "Member.EventRegistered";
     public const string EventRegistrationCancelled = "Member.EventRegistrationCancelled";
+    public const string QuizStarted = "Member.QuizStarted";
+    public const string IqExploreLinked = "Member.IqExploreLinked";
 }

@@ -5,7 +5,7 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { ApiResponse } from './api';
 import {
-  AdminUser, AppBranding, BrandingText, DeletedAccount, DeletedAccountFilters, EventDetail, EventInput, EventRegistrationRow, EventRow, FooterSponsor, FooterSponsorInput, ListItem, ListType, LocationItem, LookupItem, MemberDetail, MemberFilters, MemberRow, OtherValue,
+  AdminUser, AppBranding, BrandingText, DeletedAccount, DeletedAccountFilters, EventDetail, EventInput, EventRegistrationRow, EventRow, QuizContestResults, FooterSponsor, FooterSponsorInput, ListItem, ListType, LocationItem, LookupItem, MemberDetail, MemberFilters, MemberRow, OtherValue,
   PagedResult, Summary,
 } from './models';
 
@@ -150,6 +150,10 @@ export class AdminApi {
   }
   eventRegistrations(id: number): Observable<EventRegistrationRow[]> {
     return this.get(`/admin/events/${id}/registrations`);
+  }
+  /** Quiz events: IQ Explore's scores per group, with the PVS members. */
+  quizResults(id: number): Observable<QuizContestResults[]> {
+    return this.get(`/admin/events/${id}/quiz-results`);
   }
   exportEventRegistrations(id: number): Observable<Blob> {
     return this.http.get(`${this.api}/admin/events/${id}/registrations/export`, { responseType: 'blob' });

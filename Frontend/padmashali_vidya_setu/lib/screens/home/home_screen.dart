@@ -8,9 +8,10 @@ import '../../routing/routes.dart';
 import '../../utils/l10n.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
+import 'feed_widgets.dart';
 
-/// Member home: welcome, profile completion by section, quick links, and the (initially empty)
-/// notifications / announcements / opportunities / programs feeds.
+/// Member home: welcome, profile completion by section, quick links, the notifications / announcements /
+/// opportunities lists (from the admin portal) and the events open for the member.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -41,6 +42,7 @@ class HomeScreen extends ConsumerWidget {
         onRefresh: () async {
           ref.invalidate(dashboardProvider(member.registrationId));
           ref.invalidate(memberEventsProvider(member.registrationId));
+          ref.invalidate(feedProvider);
           await ref.read(sessionProvider.notifier).refreshAccount();
         },
         child: ListView(
@@ -69,23 +71,11 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
                   _QuickLinks(member: member, canAddMember: session.account?.canAddMember ?? false),
                   const SizedBox(height: 16),
-                  _EmptyFeedCard(
-                    icon: Icons.notifications_outlined,
-                    title: l10n.notifications,
-                    message: l10n.noNotifications,
-                  ),
+                  const FeedCard(section: FeedSection.notifications),
                   const SizedBox(height: 16),
-                  _EmptyFeedCard(
-                    icon: Icons.campaign_outlined,
-                    title: l10n.announcements,
-                    message: l10n.noAnnouncements,
-                  ),
+                  const FeedCard(section: FeedSection.announcements),
                   const SizedBox(height: 16),
-                  _EmptyFeedCard(
-                    icon: Icons.workspace_premium_outlined,
-                    title: l10n.opportunities,
-                    message: l10n.noOpportunities,
-                  ),
+                  const FeedCard(section: FeedSection.opportunities),
                   const SizedBox(height: 16),
                   _EventsCard(member: member),
                   const SizedBox(height: 24),
@@ -292,20 +282,6 @@ class _EventsCard extends ConsumerWidget {
       ],
     );
   }
-}
-
-class _EmptyFeedCard extends StatelessWidget {
-  const _EmptyFeedCard({required this.icon, required this.title, required this.message});
-  final IconData icon;
-  final String title;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) => SectionCard(
-    title: title,
-    icon: icon,
-    children: [Text(message, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))],
-  );
 }
 
 class _MemberSwitcher extends ConsumerWidget {

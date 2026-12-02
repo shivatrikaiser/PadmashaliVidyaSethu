@@ -3272,3 +3272,140 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [PVS_EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122155519_QuizIqExplore'
+)
+BEGIN
+    ALTER TABLE [PVS_Events] ADD [IsQuiz] bit NOT NULL CONSTRAINT [PVS_DF_Events_IsQuiz] DEFAULT CAST(0 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [PVS_EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122155519_QuizIqExplore'
+)
+BEGIN
+    ALTER TABLE [PVS_Events] ADD [QuizEndTime] time(0) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [PVS_EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122155519_QuizIqExplore'
+)
+BEGIN
+    ALTER TABLE [PVS_Events] ADD [QuizStartTime] time(0) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [PVS_EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122155519_QuizIqExplore'
+)
+BEGIN
+    ALTER TABLE [PVS_EventGroups] ADD [QuizContestCode] varchar(40) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [PVS_EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122155519_QuizIqExplore'
+)
+BEGIN
+    CREATE TABLE [PVS_IqExploreLinks] (
+        [RegistrationId] char(11) NOT NULL,
+        [MobileNumber] varchar(16) NOT NULL,
+        [IqExploreUserId] int NOT NULL,
+        [IqExploreUserCode] varchar(20) NULL,
+        [CreatedInIqExplore] bit NOT NULL,
+        [LinkedDate] datetime2(3) NOT NULL,
+        [CreatedDate] datetime2(3) NOT NULL CONSTRAINT [PVS_DF_IqExploreLinks_CreatedDate] DEFAULT (SYSUTCDATETIME()),
+        [ModifiedDate] datetime2(3) NULL,
+        [CreatedBy] nvarchar(100) NULL,
+        [ModifiedBy] nvarchar(100) NULL,
+        [IsActive] bit NOT NULL CONSTRAINT [PVS_DF_IqExploreLinks_IsActive] DEFAULT CAST(1 AS bit),
+        CONSTRAINT [PVS_PK_IqExploreLinks] PRIMARY KEY ([RegistrationId]),
+        CONSTRAINT [PVS_FK_IqExploreLinks_Members_RegistrationId] FOREIGN KEY ([RegistrationId]) REFERENCES [PVS_Members] ([RegistrationId]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [PVS_EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122155519_QuizIqExplore'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [PVS_Events] ADD CONSTRAINT [PVS_CK_Events_QuizTimes] CHECK (([IsQuiz] = 0 AND [QuizStartTime] IS NULL AND [QuizEndTime] IS NULL) OR ([IsQuiz] = 1 AND [QuizStartTime] < [QuizEndTime]))');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [PVS_EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122155519_QuizIqExplore'
+)
+BEGIN
+    CREATE UNIQUE INDEX [PVS_IX_IqExploreLinks_IqExploreUserId] ON [PVS_IqExploreLinks] ([IqExploreUserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [PVS_EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122155519_QuizIqExplore'
+)
+BEGIN
+    CREATE UNIQUE INDEX [PVS_IX_IqExploreLinks_MobileNumber] ON [PVS_IqExploreLinks] ([MobileNumber]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [PVS_EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261122155519_QuizIqExplore'
+)
+BEGIN
+    INSERT INTO [PVS_EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261122155519_QuizIqExplore', N'10.0.12');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [PVS_EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261126142121_Announcements'
+)
+BEGIN
+    CREATE TABLE [PVS_Announcements] (
+        [AnnouncementId] int NOT NULL IDENTITY,
+        [Kind] varchar(20) NOT NULL,
+        [Category] varchar(20) NULL,
+        [Title] nvarchar(150) NOT NULL,
+        [Body] nvarchar(2000) NOT NULL,
+        [LinkUrl] nvarchar(500) NULL,
+        [PublishDate] date NOT NULL,
+        [ExpiryDate] date NULL,
+        [CreatedDate] datetime2(3) NOT NULL CONSTRAINT [PVS_DF_Announcements_CreatedDate] DEFAULT (SYSUTCDATETIME()),
+        [ModifiedDate] datetime2(3) NULL,
+        [CreatedBy] nvarchar(100) NULL,
+        [ModifiedBy] nvarchar(100) NULL,
+        [IsActive] bit NOT NULL CONSTRAINT [PVS_DF_Announcements_IsActive] DEFAULT CAST(1 AS bit),
+        CONSTRAINT [PVS_PK_Announcements] PRIMARY KEY ([AnnouncementId]),
+        CONSTRAINT [PVS_CK_Announcements_Dates] CHECK ([ExpiryDate] IS NULL OR [ExpiryDate] >= [PublishDate]),
+        CONSTRAINT [PVS_CK_Announcements_Kind] CHECK (([Kind] = 'announcement' AND [Category] IS NULL) OR ([Kind] = 'opportunity' AND [Category] IN ('scholarship', 'training', 'job', 'other')))
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [PVS_EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261126142121_Announcements'
+)
+BEGIN
+    CREATE INDEX [PVS_IX_Announcements_Kind_IsActive_PublishDate] ON [PVS_Announcements] ([Kind], [IsActive], [PublishDate]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [PVS_EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261126142121_Announcements'
+)
+BEGIN
+    INSERT INTO [PVS_EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261126142121_Announcements', N'10.0.12');
+END;
+
+COMMIT;
+GO
+

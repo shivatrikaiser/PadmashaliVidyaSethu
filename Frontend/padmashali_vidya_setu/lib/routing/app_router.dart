@@ -14,6 +14,7 @@ import '../screens/contact/contact_screen.dart';
 import '../screens/events/event_registered_screen.dart';
 import '../screens/events/event_screen.dart';
 import '../screens/events/events_screen.dart';
+import '../screens/home/feed_widgets.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/legal/legal_document_screen.dart';
 import '../screens/profile/profile_screen.dart';
@@ -66,6 +67,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.eventPattern,
         builder: (_, state) => EventScreen(eventId: int.tryParse(state.pathParameters['eventId']!) ?? 0),
+      ),
+      GoRoute(
+        path: Routes.feedPattern,
+        builder: (_, state) =>
+            FeedListScreen(section: FeedSection.byName(state.pathParameters['section']!) ?? FeedSection.announcements),
       ),
       GoRoute(
         path: Routes.profilePattern,

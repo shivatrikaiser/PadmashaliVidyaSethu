@@ -230,6 +230,7 @@ export interface EventRow {
   isActive: boolean;
   groupCount: number;
   registrationCount: number;
+  isQuiz: boolean;
 }
 
 export interface EventGroup {
@@ -239,6 +240,8 @@ export interface EventGroup {
   maxAge: number | null;
   genderId: number | null;
   capacity: number | null;
+  /** Quiz events: the group's IQ Explore contest code. */
+  quizContestCode: string | null;
   /** Read only (from the server). */
   genderName?: string | null;
   registrationCount?: number;
@@ -258,6 +261,10 @@ export interface EventInput {
   isPublished: boolean;
   isActive: boolean;
   groups: EventGroup[];
+  /** A quiz powered by IQ Explore: everyone plays at the same time (India time, HH:mm:ss) on the event date. */
+  isQuiz: boolean;
+  quizStartTime: string | null;
+  quizEndTime: string | null;
 }
 
 export interface EventDetail extends Omit<EventInput, 'description' | 'venue'> {
@@ -267,6 +274,29 @@ export interface EventDetail extends Omit<EventInput, 'description' | 'venue'> {
   registrationCount: number;
   modifiedDate: string | null;
   modifiedBy: string | null;
+}
+
+/** Scores IQ Explore keeps for one quiz group (contest). */
+export interface QuizContestResults {
+  group: string;
+  contestCode: string;
+  /** Null when the results could not be read (see message). */
+  status: string | null;
+  message: string | null;
+  results: QuizResultRow[];
+}
+
+export interface QuizResultRow {
+  rank: number | null;
+  registrationNumber: string | null;
+  registrationId: string;
+  fullName: string;
+  score: number;
+  maxScore: number;
+  correctAnswers: number;
+  totalQuestions: number;
+  timeTakenSeconds: number;
+  submittedAt: string | null;
 }
 
 export interface EventRegistrationRow {

@@ -284,3 +284,22 @@ public class SwaggerSettings
     public static bool IsEnabled(IConfiguration configuration, IHostEnvironment env) =>
         configuration.GetSection(Section).Get<SwaggerSettings>()?.Enabled ?? env.IsDevelopment();
 }
+
+/// <summary>
+/// IQ Explore partner API (quizzes). The API key is a secret: user-secrets in development, environment variable
+/// <c>IqExplore__ApiKey</c> / app settings on the server. Leave BaseUrl empty to switch quizzes off.
+/// </summary>
+public class IqExploreOptions
+{
+    public const string Section = "IqExplore";
+
+    /// <summary>E.g. https://api.iqexplore.in/ - the partner API is under api/partner/v1/.</summary>
+    public string BaseUrl { get; set; } = string.Empty;
+
+    /// <summary>Sent as the X-Api-Key header; issued by IQ Explore for partner "PVS".</summary>
+    public string? ApiKey { get; set; }
+
+    [Range(3, 60)] public int TimeoutSeconds { get; set; } = 15;
+
+    public bool IsConfigured => !string.IsNullOrWhiteSpace(BaseUrl) && !string.IsNullOrWhiteSpace(ApiKey);
+}
